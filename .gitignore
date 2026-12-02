@@ -1,0 +1,34 @@
+# AWS credentials / secrets
+.aws/
+*.pem
+*.key
+credentials
+
+# Environment / local config
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.zip
+venv/
+.venv/
+function.zip
+
+# Node (if you add tooling later)
+node_modules/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Build / temp output
+dist/
+build/
+*.log
+tmp/
