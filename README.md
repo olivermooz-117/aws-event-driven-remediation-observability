@@ -1,4 +1,4 @@
-cat > README.md << 'EOF'
+cat > README.md << 'ENDOFFILE'
 # AWS Event-Driven Auto-Remediation & Observability
 
 Complete event-driven DevOps solution that detects configuration drift, fans events out to multiple independent targets, automatically remediates non-compliant resources, and provides full observability.
