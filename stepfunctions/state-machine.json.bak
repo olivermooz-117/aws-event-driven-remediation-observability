@@ -1,0 +1,69 @@
+{
+  "Comment": "Event-driven auto-remediation for non-compliant security groups detected by AWS Config",
+  "StartAt": "Evaluate",
+  "States": {
+    "Evaluate": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:CapstoneEvaluator",
+      "Next": "ShouldRemediate",
+      "Retry": [
+        {
+          "ErrorEquals": ["States.TaskFailed"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "Next": "EvaluationFailed"
+        }
+      ]
+    },
+    "ShouldRemediate": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.remediate",
+          "BooleanEquals": true,
+          "Next": "Remediate"
+        }
+      ],
+      "Default": "AlreadyCompliant"
+    },
+    "Remediate": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:ssm:startAutomationExecution",
+      "Parameters": {
+        "DocumentName": "AWS-DisablePublicAccessForSecurityGroup",
+        "Parameters": {
+          "GroupId.$": "States.Array($.resourceId)"
+        }
+      },
+      "Next": "RemediationSucceeded",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "Next": "RemediationFailed"
+        }
+      ]
+    },
+    "RemediationSucceeded": {
+      "Type": "Succeed"
+    },
+    "AlreadyCompliant": {
+      "Type": "Succeed"
+    },
+    "EvaluationFailed": {
+      "Type": "Fail",
+      "Error": "EvaluationError",
+      "Cause": "The evaluator Lambda failed to process the Config event."
+    },
+    "RemediationFailed": {
+      "Type": "Fail",
+      "Error": "RemediationError",
+      "Cause": "SSM Automation failed to remediate the non-compliant security group."
+    }
+  }
+}

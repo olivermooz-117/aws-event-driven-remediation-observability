@@ -1,0 +1,37 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InvokeEvaluator",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": "arn:aws:lambda:us-east-2:325657596892:function:CapstoneEvaluator"
+    },
+    {
+      "Sid": "StartSpecificRemediationDocument",
+      "Effect": "Allow",
+      "Action": "ssm:StartAutomationExecution",
+      "Resource": [
+        "arn:aws:ssm:us-east-2::document/AWS-DisablePublicAccessForSecurityGroup",
+        "arn:aws:ssm:us-east-2:325657596892:automation-execution/*"
+      ]
+    },
+    {
+      "Sid": "ReadAutomationExecution",
+      "Effect": "Allow",
+      "Action": "ssm:GetAutomationExecution",
+      "Resource": "arn:aws:ssm:us-east-2:325657596892:automation-execution/*"
+    },
+    {
+      "Sid": "PassAutomationRole",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::325657596892:role/ssm-automation-role",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "ssm.amazonaws.com"
+        }
+      }
+    }
+  ]
+}

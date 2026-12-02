@@ -1,11 +1,11 @@
 {
   "Comment": "Event-driven auto-remediation for non-compliant security groups detected by AWS Config",
+  "TimeoutSeconds": 900,
   "StartAt": "Evaluate",
   "States": {
     "Evaluate": {
       "Type": "Task",
       "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:CapstoneEvaluator",
-      "Next": "ShouldRemediate",
       "Retry": [
         {
           "ErrorEquals": ["States.TaskFailed"],
@@ -14,6 +14,7 @@
           "BackoffRate": 2.0
         }
       ],
+      "Next": "ShouldRemediate",
       "Catch": [
         {
           "ErrorEquals": ["States.ALL"],
@@ -27,27 +28,92 @@
         {
           "Variable": "$.remediate",
           "BooleanEquals": true,
-          "Next": "Remediate"
+          "Next": "StartRemediation"
         }
       ],
       "Default": "AlreadyCompliant"
     },
-    "Remediate": {
+    "StartRemediation": {
       "Type": "Task",
       "Resource": "arn:aws:states:::aws-sdk:ssm:startAutomationExecution",
       "Parameters": {
         "DocumentName": "AWS-DisablePublicAccessForSecurityGroup",
         "Parameters": {
-          "GroupId.$": "States.Array($.resourceId)"
+          "GroupId.$": "States.Array($.resourceId)",
+          "AutomationAssumeRole": [
+            "arn:aws:iam::325657596892:role/ssm-automation-role"
+          ]
         }
       },
-      "Next": "RemediationSucceeded",
+      "ResultPath": "$.automation",
+      "Next": "WaitBeforeChecking",
       "Catch": [
         {
           "ErrorEquals": ["States.ALL"],
           "Next": "RemediationFailed"
         }
       ]
+    },
+    "WaitBeforeChecking": {
+      "Type": "Wait",
+      "Seconds": 10,
+      "Next": "CheckRemediationStatus"
+    },
+    "CheckRemediationStatus": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:ssm:getAutomationExecution",
+      "Parameters": {
+        "AutomationExecutionId.$": "$.automation.AutomationExecutionId"
+      },
+      "ResultPath": "$.automationStatus",
+      "Next": "EvaluateRemediationStatus",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "Next": "RemediationFailed"
+        }
+      ]
+    },
+    "EvaluateRemediationStatus": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.automationStatus.AutomationExecution.AutomationExecutionStatus",
+          "StringEquals": "Success",
+          "Next": "RemediationSucceeded"
+        },
+        {
+          "Variable": "$.automationStatus.AutomationExecution.AutomationExecutionStatus",
+          "StringEquals": "Failed",
+          "Next": "RemediationFailed"
+        },
+        {
+          "Variable": "$.automationStatus.AutomationExecution.AutomationExecutionStatus",
+          "StringEquals": "TimedOut",
+          "Next": "RemediationFailed"
+        },
+        {
+          "Variable": "$.automationStatus.AutomationExecution.AutomationExecutionStatus",
+          "StringEquals": "Cancelled",
+          "Next": "RemediationFailed"
+        },
+        {
+          "Variable": "$.automationStatus.AutomationExecution.AutomationExecutionStatus",
+          "StringEquals": "Cancelling",
+          "Next": "RemediationFailed"
+        },
+        {
+          "Variable": "$.automationStatus.AutomationExecution.AutomationExecutionStatus",
+          "StringEquals": "Undeliverable",
+          "Next": "RemediationFailed"
+        },
+        {
+          "Variable": "$.automationStatus.AutomationExecution.AutomationExecutionStatus",
+          "StringEquals": "Terminated",
+          "Next": "RemediationFailed"
+        }
+      ],
+      "Default": "WaitBeforeChecking"
     },
     "RemediationSucceeded": {
       "Type": "Succeed"
@@ -63,7 +129,7 @@
     "RemediationFailed": {
       "Type": "Fail",
       "Error": "RemediationError",
-      "Cause": "SSM Automation failed to remediate the non-compliant security group."
+      "Cause": "SSM Automation did not successfully remediate the security group."
     }
   }
 }
