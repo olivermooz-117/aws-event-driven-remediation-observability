@@ -1,0 +1,20 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "ssm.amazonaws.com"
+      },
+      "Action": "sts:AssumeRole",
+      "Condition": {
+        "StringEquals": {
+          "aws:SourceAccount": "325657596892"
+        },
+        "ArnLike": {
+          "aws:SourceArn": "arn:aws:ssm:us-east-2:325657596892:automation-execution/*"
+        }
+      }
+    }
+  ]
+}
