@@ -15,7 +15,12 @@ aws events put-rule \
   --region "${REGION}" \
   --event-pattern '{
     "source": ["aws.config"],
-    "detail-type": ["Config Rules Compliance Change"]
+    "detail-type": ["Config Rules Compliance Change"],
+    "detail": {
+      "newEvaluationResult": {
+        "complianceType": ["NON_COMPLIANT"]
+      }
+    }
   }'
 
 echo "==> Attaching 3 targets (fan-out): Step Functions, SQS, Kinesis"

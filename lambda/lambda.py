@@ -1,5 +1,4 @@
 import json
-import os
 import logging
 
 logger = logging.getLogger()
@@ -7,48 +6,64 @@ logger.setLevel(logging.INFO)
 
 
 def lambda_handler(event, context):
-    """
-    Evaluator Lambda for the event-driven auto-remediation pipeline.
+    """Evaluate an AWS Config event before requesting remediation."""
 
-    Receives an AWS Config compliance-change event (via Step Functions) and
-    decides whether the resource needs remediation. Returns a structured
-    result that Step Functions uses to branch to the remediation state.
-    """
     logger.info("Event received: %s", json.dumps(event))
 
-    # Unwrap Step Functions input if the raw Config event is nested under "detail"
     detail = event.get("detail", event)
 
-    compliance_type = detail.get("newEvaluationResult", {}).get(
-        "complianceType"
-    ) or detail.get("complianceType")
+    evaluation = detail.get("newEvaluationResult", {})
+    qualifier = (
+        evaluation.get("evaluationResultIdentifier", {})
+        .get("evaluationResultQualifier", {})
+    )
+
+    compliance_type = (
+        evaluation.get("complianceType")
+        or detail.get("complianceType")
+    )
 
     resource_id = (
         detail.get("resourceId")
-        or detail.get("newEvaluationResult", {}).get("resourceId")
-        or "unknown-resource"
+        or qualifier.get("resourceId")
+        or evaluation.get("resourceId")
     )
 
-    logger.info(
-        "Parsed event -> complianceType=%s resourceId=%s",
-        compliance_type,
-        resource_id,
+    resource_type = (
+        detail.get("resourceType")
+        or qualifier.get("resourceType")
     )
 
-    if compliance_type and compliance_type.upper() == "NON_COMPLIANT":
-        result = {
-            "status": "NON_COMPLIANT_RESOURCE_DETECTED",
-            "resourceId": resource_id,
-            "complianceType": compliance_type,
-            "remediate": True,
-        }
+    is_non_compliant = (
+        isinstance(compliance_type, str)
+        and compliance_type.upper() == "NON_COMPLIANT"
+    )
+
+    is_security_group = resource_type == "AWS::EC2::SecurityGroup"
+    has_resource_id = bool(resource_id)
+
+    remediate = (
+        is_non_compliant
+        and is_security_group
+        and has_resource_id
+    )
+
+    if remediate:
+        status = "NON_COMPLIANT_SECURITY_GROUP_DETECTED"
+    elif is_non_compliant and not is_security_group:
+        status = "NON_COMPLIANT_RESOURCE_NOT_SUPPORTED"
+    elif is_non_compliant and not has_resource_id:
+        status = "MISSING_RESOURCE_IDENTIFIER"
     else:
-        result = {
-            "status": "COMPLIANT_OR_UNKNOWN",
-            "resourceId": resource_id,
-            "complianceType": compliance_type,
-            "remediate": False,
-        }
+        status = "COMPLIANT_OR_UNKNOWN"
+
+    result = {
+        "status": status,
+        "resourceId": resource_id or "unknown-resource",
+        "resourceType": resource_type,
+        "complianceType": compliance_type,
+        "remediate": remediate,
+    }
 
     logger.info("Returning: %s", json.dumps(result))
     return result
