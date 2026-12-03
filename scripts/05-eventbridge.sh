@@ -17,6 +17,8 @@ aws events put-rule \
     "source": ["aws.config"],
     "detail-type": ["Config Rules Compliance Change"],
     "detail": {
+      "configRuleName": ["restricted-ssh"],
+      "resourceType": ["AWS::EC2::SecurityGroup"],
       "newEvaluationResult": {
         "complianceType": ["NON_COMPLIANT"]
       }

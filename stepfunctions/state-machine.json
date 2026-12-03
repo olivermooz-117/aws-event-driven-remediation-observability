@@ -41,7 +41,7 @@
         "Parameters": {
           "GroupId.$": "States.Array($.resourceId)",
           "AutomationAssumeRole": [
-            "arn:aws:iam::325657596892:role/ssm-automation-role"
+            "arn:aws:iam::ACCOUNT_ID:role/ssm-automation-role"
           ]
         }
       },

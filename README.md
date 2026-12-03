@@ -19,7 +19,7 @@ The solution combines event routing, durable messaging, streaming, workflow orch
 > **Deployment note:** This repository contains account-specific IAM ARNs and an account-specific SSM role ARN in the state-machine definition. Review and replace those values before deploying it in another AWS account. The shell scripts read the active AWS account and configured region, but that does not automatically rewrite every hard-coded ARN in the JSON files.
 
 ## Architecture
-
+![AWS Event-Driven Auto-Remediation Architecture](docs/architecture/architecture-diagram.png)
 ```mermaid
 flowchart TD
     A["AWS Config<br/>restricted-ssh managed rule"] -->|"NON_COMPLIANT event"| B["Amazon EventBridge<br/>ConfigNonCompliantRule"]
@@ -66,7 +66,7 @@ The SQS main queue is configured with a redrive policy to `capstone-audit-dlq` a
 ├── screenshots/
 │   ├── 01-config-rule.png
 │   ├── cloudwatch-alarms.png
-│   ├── config-rule.png.png
+│   ├── config-rule-details.png
 │   ├── eventbridge-targets.png
 │   ├── kinesis-records.png
 │   ├── lambda-logs.png
@@ -92,7 +92,7 @@ The following images are committed under `screenshots/`. The links below use the
 
 ![AWS Config rule evidence](screenshots/01-config-rule.png)
 
-![Additional AWS Config rule evidence](screenshots/config-rule.png.png)
+![Additional AWS Config rule evidence](screenshots/config-rule-details.png)
 
 ### Event routing and messaging
 
@@ -116,7 +116,6 @@ The following images are committed under `screenshots/`. The links below use the
 
 ![AWS X-Ray trace](screenshots/xray-trace.png)
 
-> The filename `config-rule.png.png` is intentionally referenced as committed; it has a duplicated extension in the repository. Rename the file and update this link together if you choose to clean it up.
 
 ## Prerequisites
 
